@@ -1,0 +1,203 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="page-header mb-4">
+    <div>
+        <span class="eyebrow">Operational Dashboard</span>
+        <h1 class="mb-2">Inventory and sales intelligence in one place.</h1>
+        <p class="text-secondary mb-0">Watch stock pressure, revenue patterns, and what you need to restock next.</p>
+    </div>
+</section>
+
+<section class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Total Products</span>
+                <h3>{{ inventory_summary.total_products }}</h3>
+                <p class="text-secondary mb-0">Products currently managed in inventory.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Low Stock Products</span>
+                <h3>{{ inventory_summary.low_stock_products }}</h3>
+                <p class="text-secondary mb-0">Products at or below their warning threshold.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Inventory Value</span>
+                <h3>{{ inventory_summary.total_inventory_value|currency }}</h3>
+                <p class="text-secondary mb-0">Total value of current stock on hand.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Most Sold Category</span>
+                <h3>{{ inventory_summary.most_sold_category }}</h3>
+                <p class="text-secondary mb-0">Top category by sales quantity.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Expected 7-Day Demand</span>
+                <h3>{{ inventory_summary.expected_stock_requirement_units }}</h3>
+                <p class="text-secondary mb-0">Predicted units required next week.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Procurement Needed</span>
+                <h3>{{ inventory_summary.expected_procurement_units }}</h3>
+                <p class="text-secondary mb-0">Units estimated to buy based on sales pace.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Revenue Today</span>
+                <h3>{{ sales_summary.total_revenue|currency }}</h3>
+                <p class="text-secondary mb-0">Total value from today’s invoices.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Transactions Today</span>
+                <h3>{{ sales_summary.number_of_transactions }}</h3>
+                <p class="text-secondary mb-0">Completed bills processed today.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="panel h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Hourly Sales Tracking</h3>
+                    <p class="text-secondary mb-0">Revenue pattern for today by hour.</p>
+                </div>
+            </div>
+            <canvas
+                id="hourlySalesChart"
+                data-labels='{{ hourly_sales.labels|tojson }}'
+                data-revenue='{{ hourly_sales.revenue|tojson }}'
+                data-transactions='{{ hourly_sales.transactions|tojson }}'></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Category Mix</h3>
+                    <p class="text-secondary mb-0">Inventory distribution by category.</p>
+                </div>
+            </div>
+            <canvas
+                id="categoryChart"
+                data-labels='{{ inventory_summary.category_breakdown|map(attribute="category")|list|tojson }}'
+                data-values='{{ inventory_summary.category_breakdown|map(attribute="product_count")|list|tojson }}'></canvas>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4">
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Low Stock Alert</h3>
+                    <p class="text-secondary mb-0">Products needing attention soon.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Stock</th>
+                            <th>Threshold</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in low_stock_products %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ product.name }}</div>
+                                    <small class="text-secondary">{{ product.product_id }}</small>
+                                </td>
+                                <td><span class="badge text-bg-danger">{{ product.stock }}</span></td>
+                                <td>{{ product.low_stock_threshold }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-secondary py-4">No low-stock alerts right now.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Expected Stock Requirement</h3>
+                    <p class="text-secondary mb-0">Predicted quantity requirement for the next 7 days.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Current Stock</th>
+                            <th class="text-end">Expected</th>
+                            <th class="text-end">Buy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in expected_requirements %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ item.name }}</div>
+                                    <small class="text-secondary">{{ item.category }} · {{ item.product_id }}</small>
+                                </td>
+                                <td class="text-end">{{ item.stock }}</td>
+                                <td class="text-end">{{ item.predicted_quantity }}</td>
+                                <td class="text-end">
+                                    {% if item.units_to_procure > 0 %}
+                                        <span class="badge text-bg-warning">{{ item.units_to_procure }}</span>
+                                    {% else %}
+                                        <span class="text-secondary">0</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary py-4">Add products and record sales to see predictions.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

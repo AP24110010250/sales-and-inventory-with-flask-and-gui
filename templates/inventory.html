@@ -1,0 +1,177 @@
+{% extends "layout.html" %}
+{% block title %}Inventory | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="page-header mb-4">
+    <div>
+        <span class="eyebrow">Inventory Management</span>
+        <h1 class="mb-2">Products, QR labels, and stock updates.</h1>
+        <p class="text-secondary mb-0">Add new products, print labels, and update stock by QR scan or Product ID.</p>
+    </div>
+</section>
+
+<section class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <h3 class="section-title mb-3">Add Product</h3>
+            <form method="post" action="{{ url_for('create_product') }}" class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Product Name</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Product ID</label>
+                    <input type="text" name="product_id" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Category</label>
+                    <input type="text" name="category" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Price</label>
+                    <input type="number" name="price" class="form-control" min="0" step="0.01" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Initial Stock</label>
+                    <input type="number" name="initial_stock" class="form-control" min="0" step="1" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Low Stock Threshold</label>
+                    <input type="number" name="low_stock_threshold" class="form-control" min="0" step="1" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Save Product and Generate QR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <h3 class="section-title mb-3">Update Stock Using QR Scanner</h3>
+            <form method="post" action="{{ url_for('update_inventory_stock') }}" enctype="multipart/form-data" class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Product ID</label>
+                    <input type="text" name="product_id" class="form-control" placeholder="Enter manually if needed">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Action</label>
+                    <select name="mode" class="form-select" required>
+                        <option value="add">Add Stock</option>
+                        <option value="remove">Reduce Stock</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" name="quantity" class="form-control" min="1" step="1" value="1" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">QR Image</label>
+                    <input type="file" name="qr_image" class="form-control" accept="image/*" capture="environment">
+                </div>
+                <div class="col-12">
+                    <div class="form-text mb-3">Use either the Product ID or a camera/uploaded QR image.</div>
+                    <button type="submit" class="btn btn-dark">Update Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="panel mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="section-title mb-1">Inventory List</h3>
+            <p class="text-secondary mb-0">Low stock rows are highlighted automatically.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle inventory-table mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Product ID</th>
+                    <th>Category</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">Current Stock</th>
+                    <th>Low Stock</th>
+                    <th>QR Code</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                    <tr class="{% if product.is_low_stock %}table-danger-subtle{% endif %}">
+                        <td class="fw-semibold">{{ product.name }}</td>
+                        <td>{{ product.product_id }}</td>
+                        <td>{{ product.category }}</td>
+                        <td class="text-end">{{ product.price|currency }}</td>
+                        <td class="text-end">{{ product.stock }}</td>
+                        <td>
+                            {% if product.is_low_stock %}
+                                <span class="badge text-bg-danger">Below Threshold</span>
+                            {% else %}
+                                <span class="badge text-bg-success">Healthy</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <img src="{{ url_for('static', filename=product.qr_code_path) }}" alt="QR code" class="qr-thumb">
+                                <a class="btn btn-sm btn-outline-dark" href="{{ url_for('download_qr', product_code=product.product_id) }}">Download</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('print_qr', product_code=product.product_id) }}" target="_blank">Print</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-secondary py-4">No products added yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="section-title mb-1">Expected Stock Requirement</h3>
+            <p class="text-secondary mb-0">Forecasted demand based on recent sales history.</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Avg/Day</th>
+                    <th class="text-end">Expected 7 Days</th>
+                    <th class="text-end">Current Stock</th>
+                    <th class="text-end">Buy Next</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in expected_requirements %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ item.name }}</div>
+                            <small class="text-secondary">{{ item.product_id }} · {{ item.category }}</small>
+                        </td>
+                        <td class="text-end">{{ item.average_daily_sales }}</td>
+                        <td class="text-end">{{ item.predicted_quantity }}</td>
+                        <td class="text-end">{{ item.stock }}</td>
+                        <td class="text-end">
+                            {% if item.units_to_procure > 0 %}
+                                <span class="badge text-bg-warning">{{ item.units_to_procure }}</span>
+                            {% else %}
+                                <span class="text-secondary">0</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-secondary py-4">Sales data will populate this table automatically.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

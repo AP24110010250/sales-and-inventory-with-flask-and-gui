@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }} | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="panel text-center py-5">
+    <span class="eyebrow">Something needs attention</span>
+    <h1 class="mb-3">{{ title }}</h1>
+    <p class="text-secondary mb-4">{{ message }}</p>
+    <a class="btn btn-dark" href="{{ url_for('index') }}">Return Home</a>
+</section>
+{% endblock %}

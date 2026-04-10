@@ -1,0 +1,177 @@
+{% extends "layout.html" %}
+{% block title %}Sales | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="page-header mb-4">
+    <div>
+        <span class="eyebrow">Sales Management</span>
+        <h1 class="mb-2">Scan QR codes, build a bill, and checkout fast.</h1>
+        <p class="text-secondary mb-0">Use the current cart to sell products and automatically reduce stock.</p>
+    </div>
+</section>
+
+<section class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Sales Today</span>
+                <h3>{{ sales_summary.total_sales_today }}</h3>
+                <p class="text-secondary mb-0">Units sold across all invoices today.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Revenue</span>
+                <h3>{{ sales_summary.total_revenue|currency }}</h3>
+                <p class="text-secondary mb-0">Sales revenue recorded today.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Most Sold Product</span>
+                <h3>{{ sales_summary.most_sold_product }}</h3>
+                <p class="text-secondary mb-0">Top-selling product based on saved sales.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <span class="stat-label">Transactions</span>
+                <h3>{{ sales_summary.number_of_transactions }}</h3>
+                <p class="text-secondary mb-0">Completed bills recorded today.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4">
+    <div class="col-lg-5">
+        <div class="panel mb-4">
+            <h3 class="section-title mb-3">Scan QR Code to Sell Product</h3>
+            <form method="post" action="{{ url_for('add_to_cart') }}" enctype="multipart/form-data" class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Choose Product Manually</label>
+                    <select name="product_id" class="form-select">
+                        <option value="">Scan QR instead</option>
+                        {% for product in products %}
+                            <option value="{{ product.product_id }}">{{ product.name }} ({{ product.product_id }}) · Stock {{ product.stock }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" name="quantity" class="form-control" min="1" step="1" value="1" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">QR Image</label>
+                    <input type="file" name="qr_image" class="form-control" accept="image/*" capture="environment">
+                </div>
+                <div class="col-12">
+                    <div class="form-text mb-3">Use either the product selector or a QR image captured from your mobile camera.</div>
+                    <button type="submit" class="btn btn-primary">Add to Bill Cart</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Recent Transactions</h3>
+                    <p class="text-secondary mb-0">Latest invoices completed in the system.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Time</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in recent_sales %}
+                            <tr>
+                                <td><a href="{{ url_for('view_bill', invoice_number=sale.invoice_number) }}">{{ sale.invoice_number }}</a></td>
+                                <td>{{ sale.timestamp }}</td>
+                                <td class="text-end">{{ sale.total_amount|currency }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-secondary py-4">No completed sales yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h3 class="section-title mb-1">Billing Cart</h3>
+                    <p class="text-secondary mb-0">Review product quantity, price, and subtotal before checkout.</p>
+                </div>
+                <form method="post" action="{{ url_for('empty_cart') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Clear Cart</button>
+                </form>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Price</th>
+                            <th class="text-end">Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ item.name }}</div>
+                                    <small class="text-secondary">{{ item.product_code }}</small>
+                                </td>
+                                <td class="text-end">{{ item.quantity }}</td>
+                                <td class="text-end">{{ item.price|currency }}</td>
+                                <td class="text-end">{{ item.subtotal|currency }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{{ url_for('remove_from_cart', product_code=item.product_code) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-secondary py-4">Scan or add products to begin billing.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="cart-summary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-secondary">Total Amount</span>
+                    <strong>{{ cart_total|currency }}</strong>
+                </div>
+            </div>
+
+            <form method="post" action="{{ url_for('checkout') }}" class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" name="bill_action" value="none" class="btn btn-dark">Checkout Only</button>
+                <button type="submit" name="bill_action" value="view" class="btn btn-primary">Checkout and View Bill</button>
+                <button type="submit" name="bill_action" value="pdf" class="btn btn-outline-dark">Checkout and Download PDF</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

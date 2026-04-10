@@ -1,0 +1,147 @@
+{% extends "layout.html" %}
+{% block title %}Home | {{ store_name }}{% endblock %}
+{% block content %}
+<section class="hero-panel mb-4 mb-lg-5">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <span class="eyebrow">Smart QR-Based Inventory Control</span>
+            <h1 class="display-5 fw-bold mb-3">Manage stock, scan sales, and generate bills from one Flask app.</h1>
+            <p class="lead text-secondary mb-4">
+                Track products, update inventory using QR labels, process sales from a phone camera,
+                and watch your store activity through a live dashboard.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                <a class="btn btn-primary btn-lg" href="{{ url_for('inventory_page') }}">Add Products</a>
+                <a class="btn btn-outline-dark btn-lg" href="{{ url_for('sales_page') }}">Start Billing</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="glass-card hero-metrics">
+                <div class="metric-row">
+                    <span>Total Products</span>
+                    <strong>{{ inventory_summary.total_products }}</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Low Stock Alerts</span>
+                    <strong>{{ inventory_summary.low_stock_products }}</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Revenue Today</span>
+                    <strong>{{ sales_summary.total_revenue|currency }}</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Transactions Today</span>
+                    <strong>{{ sales_summary.number_of_transactions }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mb-4 mb-lg-5">
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <span class="stat-label">Inventory Value</span>
+                <h3>{{ inventory_summary.total_inventory_value|currency }}</h3>
+                <p class="text-secondary mb-0">Current on-hand inventory worth.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <span class="stat-label">Most Sold Category</span>
+                <h3>{{ inventory_summary.most_sold_category }}</h3>
+                <p class="text-secondary mb-0">Based on completed sales history.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <span class="stat-label">Units Sold Today</span>
+                <h3>{{ sales_summary.total_sales_today }}</h3>
+                <p class="text-secondary mb-0">Products sold across all invoices today.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <span class="stat-label">7-Day Demand</span>
+                <h3>{{ inventory_summary.expected_stock_requirement_units }}</h3>
+                <p class="text-secondary mb-0">Predicted units needed for the next week.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4">
+    <div class="col-lg-4">
+        <div class="feature-card h-100">
+            <div class="feature-icon"><i class="bi bi-box-seam"></i></div>
+            <h4>Inventory Management</h4>
+            <p class="text-secondary">
+                Add products, define reorder thresholds, and monitor low-stock risk without leaving the app.
+            </p>
+            <a href="{{ url_for('inventory_page') }}" class="btn btn-sm btn-outline-dark">Open Inventory</a>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="feature-card h-100">
+            <div class="feature-icon"><i class="bi bi-upc-scan"></i></div>
+            <h4>QR-Powered Actions</h4>
+            <p class="text-secondary">
+                Use a mobile camera upload to identify products quickly for stock updates and selling.
+            </p>
+            <a href="{{ url_for('sales_page') }}" class="btn btn-sm btn-outline-dark">Open Sales</a>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="feature-card h-100">
+            <div class="feature-icon"><i class="bi bi-bar-chart-line"></i></div>
+            <h4>Analytics Dashboard</h4>
+            <p class="text-secondary">
+                Review hourly revenue, top-selling trends, stock value, and purchase planning signals.
+            </p>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-dark">View Dashboard</a>
+        </div>
+    </div>
+</section>
+
+<section class="panel mt-4 mt-lg-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="section-title mb-1">Recent Sales</h3>
+            <p class="text-secondary mb-0">Your latest invoice activity appears here.</p>
+        </div>
+        <a class="btn btn-sm btn-outline-dark" href="{{ url_for('sales_page') }}">Open Billing</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Date & Time</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in recent_sales %}
+                    <tr>
+                        <td><a href="{{ url_for('view_bill', invoice_number=sale.invoice_number) }}">{{ sale.invoice_number }}</a></td>
+                        <td>{{ sale.timestamp }}</td>
+                        <td class="text-end">{{ sale.total_amount|currency }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-secondary py-4">No sales recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
